@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:13
+    container_name: postgres-db
+    environment:
+      POSTGRES_USER: usuario
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: lab07db
+    volumes:
+      # OJO AQUÍ: Usamos "../" para salir de la carpeta nginx y buscar db
+      - ../db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - red-lab07
+
+  app01:
+    # OJO AQUÍ: "../" para buscar la carpeta app01 afuera
+    build: ../app01
+    container_name: flask-clientes
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+      - DB_NAME=lab07db
+      - DB_USER=usuario
+      - DB_PASSWORD=password
+    networks:
+      - red-lab07
+
+  app02:
+    # OJO AQUÍ
+    build: ../app02
+    container_name: flask-productos
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+      - DB_NAME=lab07db
+      - DB_USER=usuario
+      - DB_PASSWORD=password
+    networks:
+      - red-lab07
+
+  app03:
+    # OJO AQUÍ
+    build: ../app03
+    container_name: flask-proveedores
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+      - DB_NAME=lab07db
+      - DB_USER=usuario
+      - DB_PASSWORD=password
+    networks:
+      - red-lab07
+
+  nginx:
+    # Aquí se queda el "." porque el Dockerfile de nginx SÍ está en esta carpeta
+    build: .
+    container_name: nginx-lb
+    ports:
+      - "9000:80"
+    depends_on:
+      - app01
+      - app02
+      - app03
+    networks:
+      - red-lab07
+
+networks:
+  red-lab07:
+    driver: bridge
